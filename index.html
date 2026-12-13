@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фокус — контроль времени и привычек</title>
+<meta name="description" content="Трекер привычек, таймер фокуса и цель дня. Контролируйте своё время и не тратьте его впустую.">
+<style>
+:root{--bg:#eefaf8;--cd:#fff;--tx:#0d2b28;--mu:#5d7b77;--bd:#d3ebe7;--ac:#0f9d8a;--ac2:#14b8a6;--acx:#fff;--ok:#0f9d8a;--dn:#d64545}
+:root[data-theme="dark"]{--bg:#081a18;--cd:#0e2926;--tx:#e3f6f3;--mu:#86aaa5;--bd:#1b403b;--ac:#2dd4bf;--ac2:#5eead4;--acx:#062a26;--ok:#2dd4bf;--dn:#ff7b7b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:720px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.logo{font-size:22px;font-weight:800;color:var(--ac)}
+.hero{margin:14px 0 16px}
+.hero h1{font-size:26px;line-height:1.25;margin:0 0 6px}
+.hero p{margin:0;color:var(--mu)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:18px;padding:16px;margin-bottom:12px;animation:up .4s both}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h2{font-size:17px;margin:0 0 10px}
+.mu{color:var(--mu);font-size:14px}
+button{border:0;border-radius:12px;padding:10px 16px;background:var(--ac);color:var(--acx);font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+button:active{transform:scale(.95)}
+button.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.d{background:transparent;color:var(--dn);padding:6px 10px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.st{background:var(--cd);border:1px solid var(--bd);border-radius:16px;padding:12px;text-align:center}
+.st b{display:block;font-size:24px;color:var(--ac)}
+.pb{height:12px;border-radius:9px;background:var(--bd);overflow:hidden;margin:8px 0}
+.pb b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:9px;transition:width .6s}
+.big{font-size:34px;font-weight:800}
+.f{display:grid;grid-template-columns:1fr 120px;gap:8px}
+.f .full{grid-column:1/-1}
+.h{display:flex;align-items:center;gap:12px;padding:11px 12px;margin-bottom:8px;border:1px solid var(--bd);border-radius:14px;background:var(--bg);animation:up .4s both}
+.h.on{opacity:.6}.h.on .nm{text-decoration:line-through}
+.h input[type=checkbox]{appearance:none;-webkit-appearance:none;width:28px;height:28px;padding:0;border:2px solid var(--ac);border-radius:50%;flex:none;cursor:pointer;display:grid;place-items:center;margin:0}
+.h input[type=checkbox]:checked{background:var(--ok)}
+.h input[type=checkbox]:checked::after{content:"✓";color:#fff;font-weight:700;font-size:16px}
+.nm{flex:1;word-break:break-word}.tm{font-weight:700;color:var(--ac);min-width:50px}
+.timer{text-align:center}
+.timer .big{font-size:56px;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}
+.tabs button{padding:6px 14px;font-size:14px}
+.tabs button.g.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.wk{display:flex;gap:6px;align-items:flex-end;height:100px}
+.wk div{flex:1;text-align:center;font-size:11px;color:var(--mu);display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.wk i{display:block;border-radius:6px 6px 3px 3px;background:var(--ac2);min-height:4px;margin-bottom:4px;transition:height .5s}
+.wk .t i{background:var(--ac)}
+.cf{position:fixed;top:-10px;width:8px;height:14px;z-index:20;pointer-events:none;animation:fall 2.8s linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+footer{text-align:center;color:var(--mu);font-size:13px;padding:10px 0 24px}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top">
+    <div class="logo">⏱ Фокус</div>
+    <div><button class="g" id="bell">🔔</button> <button class="g" id="th">◐</button></div>
+  </div>
+  <div class="hero">
+    <h1>Здесь вы можете контролировать своё время и не тратить его впустую</h1>
+    <p id="quote"></p>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b id="sk">0</b><span class="mu">🔥 серия дней</span></div>
+    <div class="st"><b id="sb">0</b><span class="mu">🏆 лучшая серия</span></div>
+    <div class="st"><b id="sf">0</b><span class="mu">🎯 минут фокуса</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><button class="g" id="pv">◀</button><b id="dl"></b><button class="g" id="nx">▶</button></div>
+    <div class="big" id="pc">0%</div>
+    <div class="mu" id="cn"></div>
+    <div class="pb"><b id="bar"></b></div>
+  </div>
+
+  <div class="card">
+    <h2>🎯 Главная цель дня</h2>
+    <input id="goal" placeholder="Что самое важное сегодня?" maxlength="120">
+  </div>
+
+  <div class="card">
+    <h2>➕ Новая привычка</h2>
+    <div class="f">
+      <input id="nm" placeholder="Например: Зарядка" maxlength="60">
+      <input id="tm" type="time" value="08:00">
+      <select id="ct" class="full">
+        <option value="💪">💪 Здоровье</option><option value="📚">📚 Учёба</option>
+        <option value="💼">💼 Работа</option><option value="🧘">🧘 Отдых</option><option value="⭐">⭐ Другое</option>
+      </select>
+      <button class="full" id="ad">Добавить</button>
+    </div>
+  </div>
+
+  <div id="ls"></div>
+
+  <div class="card timer">
+    <h2>⏳ Таймер фокуса</h2>
+    <div class="tabs"><button class="g on" id="m25">Работа 25</button><button class="g" id="m5">Перерыв 5</button><button class="g" id="m50">Глубокая 50</button></div>
+    <div class="big" id="tt">25:00</div>
+    <div class="row" style="justify-content:center;margin-top:8px"><button id="ts">▶ Старт</button><button class="g" id="tr">↺ Сброс</button></div>
+  </div>
+
+  <div class="card"><h2>📊 Последние 7 дней</h2><div class="wk" id="wk"></div></div>
+
+  <div class="card">
+    <h2>💾 Данные</h2>
+    <div class="row" style="justify-content:flex-start"><button class="g" id="ex">Экспорт</button><button class="g" id="im">Импорт</button></div>
+    <input type="file" id="fi" accept=".json" style="display:none">
+    <p class="mu">Всё хранится в вашем браузере. Сделайте экспорт, чтобы перенести данные на другое устройство.</p>
+  </div>
+  <footer>Фокус · контролируйте время</footer>
+</div>
+<script>
+(function(){
+var S={h:[],d:{},f:{},g:{},th:''},vd=new Date(),WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],sent={};
+var QS=['Маленькие шаги каждый день дают большие результаты.','Не откладывайте на завтра то, что можно сделать за 5 минут.','Дисциплина важнее мотивации.','Сначала главное, потом всё остальное.','Один отмеченный пункт — уже победа.','Время — единственный ресурс, который нельзя вернуть.','Лучше сделать немного, чем ничего.'];
+function $(i){return document.getElementById(i)}
+function load(){try{var x=JSON.parse(localStorage.getItem('focus_v1')||'null');if(x)for(var k in S)if(x[k]!==undefined)S[k]=x[k]}catch(e){}}
+function save(){try{localStorage.setItem('focus_v1',JSON.stringify(S))}catch(e){}}
+function key(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x}
+function pct(d){if(!S.h.length)return 0;var k=S.d[key(d)]||{},n=0;S.h.forEach(function(h){if(k[h.id])n++});return Math.round(n/S.h.length*100)}
+function streaks(){
+  var cur=0,d=new Date();if(pct(d)<100)d.setDate(d.getDate()-1);
+  while(pct(d)===100){cur++;d.setDate(d.getDate()-1)}
+  var best=0,run=0,ks=Object.keys(S.d).sort(),prev=null;
+  ks.forEach(function(k){var dt=new Date(k+'T00:00:00');
+    if(pct(dt)===100){run=(prev&&(dt-prev)===864e5)?run+1:1;prev=dt;if(run>best)best=run}else{run=0;prev=null}});
+  return [cur,Math.max(best,cur)];
+}
+function conf(){for(var i=0;i<28;i++){var s=document.createElement('span');s.className='cf';s.style.left=Math.random()*100+'%';s.style.background=['#0f9d8a','#14b8a6','#f59e0b','#ec4899'][i%4];s.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(s);setTimeout(function(x){x.remove()},4000,s)}}
+function render(){
+  var k=key(vd),ds=S.d[k]||{},today=k===key(new Date());
+  $('dl').textContent=(today?'Сегодня · ':'')+vd.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})+' · '+WD[vd.getDay()];
+  var n=0;S.h.forEach(function(h){if(ds[h.id])n++});
+  var p=S.h.length?Math.round(n/S.h.length*100):0;
+  $('pc').textContent=p+'%';$('bar').style.width=p+'%';
+  $('cn').textContent=S.h.length?('Выполнено: '+n+' из '+S.h.length):'Пока нет привычек. Добавьте первую!';
+  $('goal').value=S.g[k]||'';
+  var st=streaks();$('sk').textContent=st[0];$('sb').textContent=st[1];$('sf').textContent=S.f[key(new Date())]||0;
+  var ls=$('ls');ls.textContent='';
+  S.h.slice().sort(function(a,b){return a.t<b.t?-1:a.t>b.t?1:0}).forEach(function(h,i){
+    var r=document.createElement('div');r.className='h'+(ds[h.id]?' on':'');r.style.animationDelay=i*.04+'s';
+    var c=document.createElement('input');c.type='checkbox';c.checked=!!ds[h.id];
+    c.onchange=function(){S.d[k]=S.d[k]||{};if(c.checked)S.d[k][h.id]=1;else delete S.d[k][h.id];save();var was=p;render();if(pct(vd)===100&&was<100)conf()};
+    var e=document.createElement('div');e.textContent=h.c||'⭐';
+    var t=document.createElement('div');t.className='tm';t.textContent=h.t;
+    var nm=document.createElement('div');nm.className='nm';nm.textContent=h.n;
+    var x=document.createElement('button');x.className='d';x.textContent='✕';
+    x.onclick=function(){if(confirm('Удалить «'+h.n+'»?')){S.h=S.h.filter(function(y){return y.id!==h.id});save();render()}};
+    [c,e,t,nm,x].forEach(function(y){r.appendChild(y)});ls.appendChild(r);
+  });
+  var wk=$('wk');wk.textContent='';
+  for(var i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);var q=pct(d),col=document.createElement('div');
+    if(key(d)===k)col.className='t';
+    var b=document.createElement('i');b.style.height=Math.max(4,q*0.7)+'px';
+    var l=document.createElement('span');l.textContent=q+'% '+WD[d.getDay()];
+    col.appendChild(b);col.appendChild(l);wk.appendChild(col)}
+}
+$('ad').onclick=function(){
+  var n=$('nm').value.trim();if(!n){$('nm').focus();return}
+  S.h.push({id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:n,t:$('tm').value||'00:00',c:$('ct').value});
+  $('nm').value='';save();render();
+};
+$('nm').onkeydown=function(e){if(e.key==='Enter')$('ad').click()};
+$('goal').oninput=function(){S.g[key(vd)]=$('goal').value;save()};
+$('pv').onclick=function(){vd.setDate(vd.getDate()-1);render()};
+$('nx').onclick=function(){vd.setDate(vd.getDate()+1);render()};
+function theme(t){if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme')}
+$('th').onclick=function(){S.th=S.th==='dark'?'':'dark';theme(S.th);save()};
+$('bell').onclick=function(){
+  if(!('Notification' in window)){alert('Браузер не поддерживает уведомления');return}
+  Notification.requestPermission().then(function(r){alert(r==='granted'?'Напоминания включены. Работают, пока страница открыта.':'Уведомления запрещены в браузере.')});
+};
+setInterval(function(){
+  var d=new Date(),hm=(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes(),k=key(d);
+  S.h.forEach(function(h){var id=k+h.id;
+    if(h.t===hm&&!sent[id]&&!(S.d[k]||{})[h.id]){sent[id]=1;
+      if('Notification' in window&&Notification.permission==='granted')new Notification('Пора: '+h.n,{body:'Запланировано на '+h.t})}});
+},20000);
+/* Таймер фокуса */
+var mode=25,left=25*60,iv=null;
+function fmt(s){var m=Math.floor(s/60),x=s%60;return (m<10?'0':'')+m+':'+(x<10?'0':'')+x}
+function showT(){$('tt').textContent=fmt(left);document.title=iv?fmt(left)+' · Фокус':'Фокус — контроль времени и привычек'}
+function setMode(m){clearInterval(iv);iv=null;mode=m;left=m*60;$('ts').textContent='▶ Старт';
+  [['m25',25],['m5',5],['m50',50]].forEach(function(a){$(a[0]).className='g'+(a[1]===m?' on':'')});showT()}
+function beep(){try{var c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();setTimeout(function(){o.stop()},500)}catch(e){}}
+$('m25').onclick=function(){setMode(25)};$('m5').onclick=function(){setMode(5)};$('m50').onclick=function(){setMode(50)};
+$('tr').onclick=function(){setMode(mode)};
+$('ts').onclick=function(){
+  if(iv){clearInterval(iv);iv=null;$('ts').textContent='▶ Старт';showT();return}
+  $('ts').textContent='⏸ Пауза';
+  iv=setInterval(function(){left--;
+    if(left<=0){var m=mode;clearInterval(iv);iv=null;beep();
+      if(m!==5){var k=key(new Date());S.f[k]=(S.f[k]||0)+m;save();render()}
+      setMode(m===5?25:5);alert(m===5?'Перерыв окончен. За работу!':'Отлично! Сделайте перерыв.');return}
+    showT()},1000);showT();
+};
+/* Экспорт / импорт */
+$('ex').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='focus-backup.json';a.click()};
+$('im').onclick=function(){$('fi').click()};
+$('fi').onchange=function(){var f=$('fi').files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var x=JSON.parse(r.result);if(!Array.isArray(x.h))throw 0;S=Object.assign(S,x);save();theme(S.th);render();alert('Данные загружены')}catch(e){alert('Неверный файл')}};r.readAsText(f)};
+load();theme(S.th);
+$('quote').textContent=QS[new Date().getDate()%QS.length];
+render();showT();
+})();
+</script>
+</body>
+</html>
